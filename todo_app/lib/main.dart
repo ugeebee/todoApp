@@ -98,61 +98,67 @@ class _TaskScreenState extends State<TaskScreen> {
     }
   }
 
-  void _showAddModal(BuildContext context) {
-    final titleController = TextEditingController();
-    final descController = TextEditingController();
+  void _showTaskModal(BuildContext context, [Todo? existingTodo]) {
+  // If editing, pre-fill the text fields with the existing data
+  final titleController = TextEditingController(text: existingTodo?.title ?? '');
+  final descController = TextEditingController(text: existingTodo?.description ?? '');
 
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: const Color(0xFF1E1E1E),
-      builder: (context) {
-        return Padding(
-          padding: EdgeInsets.only(
-            bottom: MediaQuery.of(context).viewInsets.bottom,
-            left: 20,
-            right: 20,
-            top: 20,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: titleController,
-                autofocus: true,
-                decoration: const InputDecoration(hintText: 'Task Title'),
+  showModalBottomSheet(
+    context: context,
+    backgroundColor: const Color(0xFF1E1E1E),
+    builder: (context) {
+      return Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.of(context).viewInsets.bottom,
+          left: 20,
+          right: 20,
+          top: 20,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: titleController,
+              autofocus: true,
+              decoration: const InputDecoration(hintText: 'Task Title'),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: descController,
+              decoration: const InputDecoration(hintText: 'Description (Optional)'),
+            ),
+            const SizedBox(height: 20),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.white,
+                foregroundColor: Colors.black,
               ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: descController,
-                decoration: const InputDecoration(hintText: 'Description (Optional)'),
-              ),
-              const SizedBox(height: 20),
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.white,
-                  foregroundColor: Colors.black,
-                ),
-                onPressed: () async {
-                  if (titleController.text.isNotEmpty) {
-                    final newTodo = Todo(
-                      uuid: const Uuid().v4(),
-                      title: titleController.text,
-                      description: descController.text,
-                    );
-                    await apiService.saveTodo(newTodo);
-                    _loadData();
-                    if (context.mounted) Navigator.pop(context);
-                  }
-                },
-                child: const Text('Save Task'),
-              ),
-              const SizedBox(height: 20),
-            ],
-          ),
-        );
-      },
-    );
-  }
+              onPressed: () async {
+                if (titleController.text.isNotEmpty) {
+                  // Create or Update the task
+                  final taskToSave = Todo(
+                    // Reuse existing UUID if editing, otherwise generate a new one
+                    uuid: existingTodo?.uuid ?? const Uuid().v4(),
+                    title: titleController.text,
+                    description: descController.text,
+                    // Preserve the completion status if editing
+                    iscompleted: existingTodo?.iscompleted ?? false,
+                  );
+                  
+                  await apiService.saveTodo(taskToSave);
+                  _loadData(); // Refresh the list
+                  if (context.mounted) Navigator.pop(context);
+                }
+              },
+              child: Text(existingTodo == null ? 'Save Task' : 'Update Task'),
+            ),
+            const SizedBox(height: 20),
+          ],
+        ),
+      );
+    },
+  );
+}
 
   @override
   Widget build(BuildContext context) {
@@ -200,6 +206,7 @@ class _TaskScreenState extends State<TaskScreen> {
                             ),
                             onDismissed: (_) => _deleteTask(todo.uuid),
                             child: ListTile(
+                              onTap: () => _showTaskModal(context, todo),
                               leading: Checkbox(
                                 value: todo.iscompleted,
                                 activeColor: Colors.grey,
@@ -240,7 +247,7 @@ class _TaskScreenState extends State<TaskScreen> {
         backgroundColor: Colors.white,
         foregroundColor: Colors.black,
         shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero), // Sharp edges
-        onPressed: () => _showAddModal(context),
+        onPressed: () => _showTaskModal(context),
         child: const Icon(Icons.add),
       ),
     );

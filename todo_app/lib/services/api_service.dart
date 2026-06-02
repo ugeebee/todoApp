@@ -3,7 +3,6 @@ import 'package:http/http.dart' as http;
 import '../models/todo.dart';
 
 class ApiService {
-  // Use 10.0.2.2 if testing on Android Emulator, 127.0.0.1 for iOS/Web/Linux
   static const String baseUrl = 'http://10.0.2.2:3000/api/todos';
 
   Future<List<Todo>> fetchTodos() async {
